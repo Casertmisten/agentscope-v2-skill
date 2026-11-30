@@ -568,7 +568,7 @@ response = await emb_model(inputs=["hello", "world"])
 | Provider | 输入类型 | 多模态 | 备注 |
 |---|---|---|---|
 | `OpenAIEmbeddingModel` | `str` | ❌ | `pass_dimensions=False` 适配不支持该字段的 OpenAI 兼容后端（部分 vLLM/Ollama） |
-| `DashScopeEmbeddingModel` | `str \| DataBlock` | ✅ | 按模型名前缀路由：`text-embedding-*`(文本) / `qwen*-vl-*`/`multimodal-*`/`tongyi-embedding-vision-*`(多模态) |
+| `DashScopeEmbeddingModel` | `str \| DataBlock` | ✅ | 按模型名前缀路由：`text-embedding-*`(文本) / `qwen*-vl-*`/`multimodal-*`/`tongyi-embedding-vision-*`(多模态)；`qwen2.5-vl-embedding` 限每请求单条目（v2.0.13+，API 总把全部内容融合成单个向量，多条目输入的向量会与输入错配） |
 | `GeminiEmbeddingModel` | `str \| DataBlock` | ✅ | 图像/视频/音频/PDF，有每请求元素数限制；`parameters` 可配 `task_type` 等文本参数（v2.0.11+ 起真正传给 API，此前被忽略；per-call kwargs 优先）；per-call `output_dimensionality` 可覆盖构造时 `dimensions`（v2.0.11+，此前传入会因关键字冲突报错） |
 | `OllamaEmbeddingModel` | `str` | ❌ | 构造时创建一次 `AsyncClient`（host 取自 credential 或 `OLLAMA_HOST`）；`embedding_cache` 按 host 隔离（v2.0.10+，解析后的 endpoint 计入缓存 key，不同端点同名模型不互相命中）；`usage.tokens` 保留服务端 `prompt_eval_count`（v2.0.11+，此前恒为 None） |
 

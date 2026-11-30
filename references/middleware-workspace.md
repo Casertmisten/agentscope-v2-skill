@@ -224,7 +224,7 @@ agent = Agent(
 )
 ```
 
-需要导出到 OTLP/Jaeger/控制台时，按标准 OpenTelemetry Python SDK 给 `TracerProvider` 添加 exporter/processor。
+需要导出到 OTLP/Jaeger/控制台时，按标准 OpenTelemetry Python SDK 给 `TracerProvider` 添加 exporter/processor。官方示例 `examples/mlflow`（v2.0.13+）演示用 OTLP/HTTP 把三层 span 导入 MLflow 实验（MLflow 3.6+，`mlflow server` 起本地服务后 `--traces-endpoint` 指向其 `/v1/traces`）。
 
 ### TTSMiddleware — 语音合成（v2.0.2+）
 
@@ -420,7 +420,9 @@ agent = Agent(
 | `tool_instructions` | 内置文案 | `agent_control`/`both` 下追加到系统提示的工具说明 |
 
 `static_control`/`both` 模式下，检索到的记忆会以 `AssistantMsg(name="memory")` 形式拼进
-`agent.state.context`；新对话在 reply 后写回 mem0。
+`agent.state.context`；新对话在 reply 后写回 mem0。写回行为（v2.0.13+）：被中断的回复
+（`finished_reason=INTERRUPTED`）不写回（中断 canned 文本不是对查询的回答）；带
+`structured_output` 的回复写回其 JSON 序列化（纯文本回复照旧写 `get_text_content()`）。
 
 ### ReMeMiddleware — ReMe 长期记忆（v2.0.4+）
 
@@ -1179,7 +1181,8 @@ bus = RedisMessageBus(...)
 bus = InMemoryMessageBus()
 ```
 
-- `RedisMessageBus` —— 生产环境、多 worker 部署必选。
+- `RedisMessageBus` —— 生产环境、多 worker 部署必选。外部传入的 `connection_pool` 返回
+  bytes 或 str 均可（v2.0.13+，按 client encoder 解码）。
 - `InMemoryMessageBus`（v2.0.3+）—— 单进程部署的轻量选项，无需 Redis，适合本地开发与测试。**不支持多进程**；`try_lock` 自 v2.0.8+ 起按 `ttl_secs` 过期租约（与 Redis `SET NX EX` 同语义，持锁者崩溃不再永久阻塞 key）。
 - `MessageBus` —— 上述两者的抽象基类，可自行子类化实现自定义后端。v2.0.12+ 新增的
   `queue_read(key, max_count=100)` / `queue_replace(key, payloads)`（可编辑聊天队列所需）是

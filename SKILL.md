@@ -540,6 +540,31 @@ system prompt（Anthropic 拒绝空 text block，与 chat formatter 行为对齐
 `AgentState.get_reply_message` / `has_awaiting_tool_calls` / `get_awaiting_tool_calls` 的
 `name` 参数改为可选（`None` 不再限定作者，供服务层按 reply_id 定位当前回复；
 `get_unfinished_tool_calls` 签名未变）。
+Bash 权限路径按实际执行目录解析（v2.0.13+）：危险路径/危险删除/允许工作路径三类检查中
+命令里的相对路径，改按**实际执行目录**（`cwd` 为绝对路径直接用；相对路径拼到 backend
+工作目录；未传用 backend 工作目录）解析，不再以 launcher 进程 CWD 为基准——容器/沙箱
+后端下权限判定与实际执行位置一致；实际执行也用同一目录，相对 `cwd` 不再静默落到进程 CWD。
+`ContextConfig.tool_result_limit` / `ReActConfig.max_iters` 加 `ge=0` 校验（负值构造即
+`ValidationError`）。
+mem0 写回修复（v2.0.13+）：被中断的回复（`finished_reason=INTERRUPTED`）不写回 mem0
+（agent 的中断 canned 文本不是对查询的回答）；带 `structured_output` 的回复写回其 JSON
+序列化（此前结构化回复取文本为空、从不写回）。
+SOPEngine 步骤尝试耗尽时在发出 `SOP_STEP_ENDED` 事件**之前**把 phase 置 FAILED
+（消费者 checkpoint 到的结束事件携带结算后状态，不再等 return 后才结算）。
+OpenAI Responses 的 `tool_choice="none"` 直接发 `"none"`（`allowed_tools.mode` 只接受
+auto/required，包装 none 会被 API 拒绝）；工具结果媒体类型小写归一后匹配的修复从
+OpenAI/Anthropic 扩展到其余全部 formatter（DashScope/Gemini/MiniMax/Moonshot/Ollama/
+Volcengine/xAI）；DashScope `qwen2.5-vl-embedding` 多模态限制改每请求单条目（API 总把
+全部内容融合成单个向量，违背每输入一向量契约）。
+索引 worker 租约续期间隔去掉 5s 下限（短租约时下限会把续期推到过期点或之后，sweeper
+在该窗口回收文档会让活 worker 显得已死；`lease_ttl<=0` 构造抛 `ValueError`）。
+RedisMessageBus 兼容返回 bytes 或 str 的外部连接池（按 client encoder 解码）；Bash 解析器
+改读 tree-sitter 节点 `node.text`（字节偏移按字符切片在多字节字符下错位）；工具 schema
+扁平化对 discriminator `mapping` 引用先做 RFC 6901 转义解码再判断是否指向被移除的 defs；
+服务化 embedding 构建校验 credential 类型与所选 provider 一致（不匹配 400，防 API key 发给
+别的 provider）；`ReplyBudgetControlMiddleware` 累加容忍恢复的 reply（`ModelCallEndEvent`
+到来时计数器可能尚未建账，不再 KeyError）。官方新增 MLflow OTLP tracing 示例
+（`examples/mlflow`：TracingMiddleware + OTLP/HTTP 导出 agent/model/tool 三层 span）。
 AgentScope 2.0.12 已正式发布，main 进入 2.0.13dev。
 
 **安装**：`pip install agentscope`（Python >= 3.11）

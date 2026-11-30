@@ -77,6 +77,11 @@ toolkit = Toolkit(tools=[Bash(), Read(), Write(), Edit()])
 > 相对路径拼到 `backend.getcwd()` 上（保留 `..` 交文件系统解析 symlink），此前以 Python 进程
 > CWD 为基准（Docker/E2B 等容器后端语义不变）。
 
+> ℹ️ `Bash` v2.0.13+ 权限检查中的路径按**实际执行目录**解析：危险路径/危险删除/允许工作
+> 路径三类检查里命令中的相对路径，以 `cwd` 参数（绝对路径直接用；相对路径拼到 backend
+> 工作目录，保留 symlink/`..` 遍历）或 backend 工作目录为基准，不再以 launcher 进程 CWD
+> 为基准；实际执行（`exec_shell`）也用同一目录。
+
 > ℹ️ `Bash` / `PowerShell` v2.0.13+ 构造参数 `max_output_chars`（`int | None`，默认 30000，
 > 正整数否则 `ValueError`）：返回给 agent 的命令输出字符上限。超限截断时提示**放在开头**——
 > 给出原始长度并建议把输出写入文件再按需读取（agent 能意识到结果不完整；提示在前也是因为

@@ -179,7 +179,8 @@ async for event in engine.reply_stream(UserMsg("user", "给 parser 模块加上�
 - v2.0.10+ 步骤在运行中把自身标为 FAILED（如自定义步骤判定不可恢复）时，
   恢复运行不再重试该步而是结束整个运行（与 AWAITING 一样直接返回）。
 - 每步开始/结束时发 `CustomEvent`：`SOP_STEP_STARTED`（value 含 step / attempt）与
-  `SOP_STEP_ENDED`（value 含 step / phase）。
+  `SOP_STEP_ENDED`（value 含 step / phase；v2.0.13+ 尝试耗尽的步骤在事件发出**之前**即置
+  FAILED——消费者 checkpoint 到的结束事件携带结算后状态）。
 - 步骤定义与运行状态可各自演化：`SOPEngine(sop, state)` 续接时若 state 的步数与 sop 不符
   抛 `ValueError`（说明流程定义被改过）。
 

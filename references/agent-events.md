@@ -88,7 +88,8 @@ await agent.compress_context(instructions=HintBlock(hint="保留 API 迁移决�
 
 ```python
 react_config = ReActConfig(
-    max_iters=50,            # 推理-行动最大迭代次数（v2.0.7+ 默认 50，此前为 20）
+    max_iters=50,            # 推理-行动最大迭代次数（v2.0.7+ 默认 50，此前为 20；
+                             # v2.0.13+ 负值构造即 ValidationError）
     # v2.0.8：达到 max_iters 且尚无最终消息时，会注入 system-reminder 并以
     # tool_choice=none 强制一次「无工具最终总结」调用，产出文本总结后再结束
     # （finished_reason 仍为 EXCEED_MAX_ITERS，见下文）
@@ -120,7 +121,7 @@ model_config = ModelConfig(
 context_config = ContextConfig(
     trigger_ratio=0.8,        # token 使用比例阈值（>0, ≤0.9，v2.0.7+ 起允许取 0.9）
     reserve_ratio=0.1,        # 压缩后保留比例（>0, <0.9）
-    tool_result_limit=50000,   # 工具结果 token 上限，默认 50000
+    tool_result_limit=50000,   # 工具结果 token 上限，默认 50000（v2.0.13+ 负值构造即 ValidationError）
     compression_prompt="...", # 自定义压缩提示
     summary_template="...",   # 自定义摘要模板
     summary_schema={...},     # 自定义摘要 JSON Schema（默认使用 SummarySchema）
