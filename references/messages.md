@@ -36,6 +36,10 @@ msg = SystemMsg("system", "系统提示")
 msg = UserMsg("user", [TextBlock(text="你好")])
 ```
 
+> ⚠️ 字符串会被自动包装为 `[TextBlock(text=...)]`，但**单个裸 ContentBlock 不会**——
+> 直接传 `content=TextBlock(...)`（漏了 list 包装）会抛 `TypeError` 并提示
+> `Use content=[block]`（v2.0.13+，此前报的是晦涩的 pydantic 校验错误）。
+
 **约束**：
 - `UserMsg` 的 content 只能包含 `TextBlock` 或 `DataBlock`
 - `SystemMsg` 的 content 只能包含 `TextBlock`

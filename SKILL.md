@@ -565,6 +565,26 @@ RedisMessageBus 兼容返回 bytes 或 str 的外部连接池（按 client encod
 别的 provider）；`ReplyBudgetControlMiddleware` 累加容忍恢复的 reply（`ModelCallEndEvent`
 到来时计数器可能尚未建账，不再 KeyError）。官方新增 MLflow OTLP tracing 示例
 （`examples/mlflow`：TracingMiddleware + OTLP/HTTP 导出 agent/model/tool 三层 span）。
+Daytona 沙箱自动停止策略（v2.0.13+）：`DaytonaWorkspace` / `DaytonaWorkspaceManager` 构造参数
+`auto_stop_interval`——`None`（默认）保持 provider 策略、`0` 禁用自动停止、正整数设分钟数；
+Daytona 追踪 provider 侧活动（与 `ttl` 追踪 workspace 访问是两回事），长任务建议设 `0`
+防运行中被 provider 停掉；非 int（含 bool）抛 `TypeError`、负数抛 `ValueError`，重挂载已有
+沙箱时应用该策略、失败即重挂载失败；`timeout_seconds` 语义扩为 create/start/recover/stop/
+等待 pause/应用 auto-stop 的统一超时。
+OpenSandbox 租约按访问续期（v2.0.13+）：`timeout_seconds` 即 sandbox 租约（兼
+create/connect/resume 超时），到期前自动 renew，长命令与调用间隙不再静默漏租约；
+`OpenSandboxWorkspace` / `OpenSandboxWorkspaceManager` 新增 `renew_interval_seconds`
+（`None` 用租约一半、`0` 每次访问都续期，须 `0 <= x < timeout_seconds` 否则 `ValueError`）；
+租约已被回收时后续操作抛 `SandboxLeaseLost`（`RuntimeError` 子类），manager 侧续期 404
+逐出缓存句柄重建 sandbox（临时文件无法找回）。
+服务化 chat 模型应用模型卡参数默认值（v2.0.13+）：按 `ChatModelConfig` 构造模型时，匹配的
+内置模型卡 `parameters_overrides` 中的 `default` 填充省略参数（显式配置值——包括 `None`——
+优先）；同时 `qwen3.5-omni-plus` / `gpt-audio-mini` 的 `voice` 不再带默认值。
+`UserMsg`/`AssistantMsg`/`SystemMsg` 传单个裸 ContentBlock（漏了 list 包装）直接抛
+`TypeError` 并提示 `content=[block]`（此前报晦涩的 pydantic 校验错误）。
+`TextParser` 接受 `text/xml`（与 `application/xml` 同路由文本解析，服务模式上传 xml 不再
+匹配不到 parser）；`LocalSkillLoader` 在全部扫描路径（根目录与 scan_subdir 子目录）按
+大小写不敏感定位 SKILL.md（`skill.md`/`Skill.md` 变体不再漏载）。
 AgentScope 2.0.12 已正式发布，main 进入 2.0.13dev。
 
 **安装**：`pip install agentscope`（Python >= 3.11）
@@ -1036,6 +1056,8 @@ msg = AssistantMsg("Jarvis", "你好！我能帮你什么？")
 msg = SystemMsg("system", "系统提示")
 
 # content 自动包装：字符串 → [TextBlock(text=...)]
+# ⚠️ 单个裸 ContentBlock 不会被包装——UserMsg("user", TextBlock(...)) 直接抛 TypeError，
+# 须写成 content=[block]（v2.0.13+ 明确报错）
 ```
 
 ## Toolkit 和 ToolBase

@@ -686,6 +686,7 @@ workspace = OpenSandboxWorkspace(
     domain="", protocol="http",
     request_timeout_seconds=DEFAULT_REQUEST_TIMEOUT,
     timeout_seconds=DEFAULT_TIMEOUT,
+    renew_interval_seconds=None,      # v2.0.13+;None 用租约一半,0 每次访问都续期
     gateway_port=DEFAULT_GATEWAY_PORT,
     env=None, sandbox_metadata=None, resource=None,
     entrypoint=None, network_policy=None, extra_pip=None,
@@ -700,6 +701,12 @@ workspace = OpenSandboxWorkspace(
 - `close()` 调用 `sandbox.pause()`——**只暂停不销毁**,文件系统保留,下次可 resume,适合
   频繁启停的场景。
 - bootstrap 阶段在 sandbox 内安装 `ripgrep`/`uv`/`curl` 并建 venv。
+- `timeout_seconds` 是 **sandbox 租约**兼 create/connect/resume 超时（默认 300s）。
+  v2.0.13+ 起租约**按访问续期**——长命令与调用间隙不再是静默漏损：到期前自动 renew，
+  因此 `timeout_seconds` 要留足单条长命令 + 空闲间隙的余量。`renew_interval_seconds`
+  控制续期间隔（须满足 `0 <= x < timeout_seconds`，否则构造抛 `ValueError`）。租约
+  已被 provider 回收时后续操作抛 `SandboxLeaseLost`（`RuntimeError` 子类）；服务化
+  manager 侧续期返回 404 会逐出缓存句柄并重建 sandbox（**临时文件无法找回**）。
 
 ### DaytonaWorkspace — Daytona 沙箱工作区（v2.0.4+）
 
@@ -717,7 +724,8 @@ workspace = DaytonaWorkspace(
     api_key="",                       # "" 让 Daytona SDK 从环境读取凭据
     api_url="",                       # 自托管部署 URL;"" 用 SDK 默认
     target="",                        # Daytona 区域/target;"" 用 SDK 默认
-    timeout_seconds=DEFAULT_TIMEOUT,  # create/start/recover/stop 超时
+    timeout_seconds=DEFAULT_TIMEOUT,  # create/start/recover/stop/等待 pause/应用 auto-stop 超时
+    auto_stop_interval=None,          # v2.0.13+;None 保持 provider 策略,0 禁用,正整数设分钟数
     gateway_port=DEFAULT_GATEWAY_PORT,
     env=None,                         # 沙箱环境变量
     sandbox_metadata=None,            # 额外 label,与 workspace-id label 合并
@@ -735,6 +743,11 @@ workspace = DaytonaWorkspace(
 - **沙箱状态机最复杂**:`_ensure_existing_sandbox_ready()` 处理 `started/stopped/paused/
   pausing/stopping/starting/resuming/error(可恢复)` 共 8 种状态,按 label
   `agentscope.workspace.id` 查找并重连。
+- v2.0.13+ `auto_stop_interval` 控制 Daytona provider 的闲置自动停止:`None`(默认)保持
+  provider 自身策略;`0` 禁用;正整数设分钟数。注意 Daytona 追踪的是 **provider 侧活动**,
+  与 workspace 的 `ttl`(追踪访问)是两回事——长任务建议 `auto_stop_interval=0` 显式关闭,
+  防止 agent 运行中沙箱被 provider 停掉。校验:非 `None`/非 int(含 bool)抛 `TypeError`,
+  负数抛 `ValueError`;重挂载已有沙箱时应用该策略,应用失败则重挂载失败。
 - `close()` 调用 `sandbox.stop(force=False)`——**非 pause(E2B/OpenSandbox 用 pause)、非 delete
   (Docker/K8s 删容器/Pod)**,文件系统保留以便下次 label 重连。
 - exec 命令被 `shlex.quote` 折叠成单行并追加 `2>&1`(Daytona SDK 无独立 stderr 字段)。
@@ -848,6 +861,7 @@ ws_manager = DaytonaWorkspaceManager(
     api_key="",                        # "" 让 Daytona SDK 从环境读取
     api_url="",                        # 自托管 URL;"" 用 SDK 默认
     target="",
+    auto_stop_interval=None,           # v2.0.13+;透传给 workspace,None/0/正整数语义同上
     ttl=3600.0,
     sweep_interval=300.0,
     default_mcps=None, skill_paths=None,

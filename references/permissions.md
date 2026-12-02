@@ -267,6 +267,8 @@ from agentscope.skill import Skill, SkillLoaderBase, LocalSkillLoader
 loader = LocalSkillLoader(directory="/path/to/skills", scan_subdir=False)
 skills = await loader.list_skills()   # -> list[Skill]
 # SKILL.md 以 utf-8-sig 读取（v2.0.10+）：Windows 编辑器写入的 BOM 不影响 frontmatter 解析
+# 清单文件按大小写不敏感定位（v2.0.13+）：skill.md/Skill.md 等变体在所有扫描路径
+# （根目录与 scan_subdir 子目录）同样能被发现，非 macOS/Windows 文件系统不再漏载
 
 # 自定义 loader：继承 SkillLoaderBase，实现 async list_skills() -> list[Skill]
 ```

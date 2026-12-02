@@ -60,7 +60,7 @@ uv pip install "agentscope[mem0]"
 
 | Parser | 支持格式 | Section 粒度 |
 |---|---|---|
-| `TextParser` | text/markdown 等 | 整个文件为 1 个 Section（不按标题切分）；`supported_media_types` 含标准 `application/yaml` 与旧别名 `application/x-yaml`（v2.0.12+，服务模式上传 yaml 不再匹配不到 parser），解码后剥离开头 BOM（U+FEFF，v2.0.12+） |
+| `TextParser` | text/markdown 等 | 整个文件为 1 个 Section（不按标题切分）；`supported_media_types` 含标准 `application/yaml` 与旧别名 `application/x-yaml`（v2.0.12+，服务模式上传 yaml 不再匹配不到 parser）与 `text/xml`（v2.0.13+，与 `application/xml` 同路由到文本解析），解码后剥离开头 BOM（U+FEFF，v2.0.12+） |
 | `PDFParser` | `application/pdf` | 每页 1 个 Section（仅文本，不提取图片；pypdf 惰性读取失败同样抛文档化 `ValueError`，v2.0.10+） |
 | `PPTParser` | PPTX | 每张幻灯片 1 个 Section（组合形状内的文本同样读取，v2.0.8+；插入占位符的图片保留其内容，未填充占位符不算图片，v2.0.9+；文本框软换行规范化、延迟 XML 读取错误统一抛文档化 `ValueError`，v2.0.10+；`slide_prefix`/`slide_suffix` 只装饰真实文本块——无文本的幻灯片不再产出 wrapper-only Section，纯文本 embedding 模型也能索引 PPTX，v2.0.13+；`mc:AlternateContent` 包裹的形状（如含公式的文本框——python-pptx 会跳过它们）改为按文档顺序遍历 XML 读取：Choice/Fallback 分支依次尝试直到一个产出内容、组内同样递归，v2.0.13+） |
 | `ImageParser` | 图像 | 整个文件为 1 个 Section(多模态) |
